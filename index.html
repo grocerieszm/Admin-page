@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Grocerie Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: slim top bar, summary tiles, toolbar, product table, edit and delete dialogs. Single light theme. */
+:root{--emerald:#0a3b2a;--night:#062619;--leaf:#2f7d5b;--mist:#f2f7f4;--white:#fff;--ink:#10281e;--muted:#5a6f64;--line:#dbe7e0;--err:#b3261e;--warn:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:400 15px/1.5 Manrope,system-ui,sans-serif}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+.wrap{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--emerald);color:var(--white)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:14px}
+.logo{font-size:22px;font-weight:800;letter-spacing:-.02em}.logo small{font-weight:500;font-size:13px;opacity:.8;margin-left:8px}
+.who{display:flex;align-items:center;gap:12px;font-size:14px}
+.btn{background:var(--emerald);color:var(--white);border-radius:99px;padding:10px 20px;font-weight:700}
+.btn:hover{background:var(--leaf)}.btn.out{background:none;border:2px solid var(--emerald);color:var(--emerald)}.btn.out:hover{background:var(--mist)}
+.btn.sm{padding:6px 14px;font-size:14px}.btn.danger{background:var(--err)}.btn.ghost{background:none;border:1px solid var(--white);color:var(--white);padding:6px 14px;font-size:14px}.btn.ghost:hover{background:rgba(255,255,255,.12)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.banner{background:var(--warn);padding:10px 0;font-size:14px}
+.card{background:var(--white);border-radius:16px;padding:20px}
+.login{max-width:380px;margin:64px auto}.login h1{margin:0 0 4px;font-size:24px}
+label.f{display:block;font-weight:700;font-size:13px;margin-bottom:12px}
+.f input,.f select,.f textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--white);font-weight:400;font-size:15px}
+.f textarea{min-height:70px;resize:vertical}
+.err{color:var(--err);font-weight:700;min-height:1.4em;margin:0 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-block:20px}
+.tile small{display:block;color:var(--muted);font-weight:500}.tile b{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile b.t{font-size:20px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.bar input[type=search],.bar select{padding:10px 14px;border:2px solid var(--line);border-radius:99px;background:var(--white)}
+.bar input[type=search]{flex:1 1 200px;min-width:0}.bar .sp{flex:1}
+.tw{overflow-x:auto;padding:0}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.prod{display:flex;align-items:center;gap:12px;min-width:0}
+.thumb{flex:none;width:44px;height:44px;border-radius:10px;background:var(--mist);display:grid;place-items:center;font-size:26px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.prod b{display:block}.prod small{color:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--mist);color:var(--emerald)}
+.pill.off{background:#fde8e6;color:var(--err)}.pill.hid{background:#eee;color:#555}
+.likes{font-weight:800}
+.act{display:flex;gap:8px;justify-content:flex-end}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.shade{position:fixed;inset:0;background:rgba(6,38,25,.6);z-index:20}
+.dlg{position:fixed;z-index:21;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--white);border-radius:20px;padding:22px}
+.dlg h2{margin:0 0 14px;font-size:20px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500;margin-bottom:8px}.chk input{width:18px;height:18px;accent-color:var(--emerald)}
+.stores{border:2px solid var(--line);border-radius:12px;margin:0 0 12px;padding:10px 14px}.stores legend{font-weight:700;font-size:13px;padding:0 6px}.stores .chk{margin-bottom:4px}.only{display:inline-block;font-size:12px;font-weight:700;color:var(--emerald);background:var(--mist);border-radius:99px;padding:1px 10px;margin-top:2px}
+.dact{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--night);color:var(--white);border-radius:99px;padding:10px 22px;z-index:30;text-align:center}
+@media(max-width:640px){table{min-width:0}thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:14px 16px;border-bottom:1px solid var(--line)}tr:last-child{border-bottom:0}td{display:block;padding:0;border:0}td:nth-child(1),td:nth-child(6){grid-column:1/-1}td.num{text-align:right}td.likes::before{content:"Likes ";font-weight:500;color:var(--muted)}td:nth-child(6) .act{justify-content:flex-start;margin-top:4px}.tiles{grid-template-columns:1fr 1fr}.tile.wide{grid-column:1/-1}.cols{grid-template-columns:1fr}}
+</style>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<header><div class="wrap top"><div class="logo">Grocerie<small>Admin</small></div><div class="who" id="who" hidden><span id="me"></span><button class="btn ghost" id="out">Sign out</button></div></div></header>
+<div class="banner" id="demo" hidden><div class="wrap"><b>Demo mode.</b> Firebase is not connected, so changes stay in this browser only. Add your settings to firebase-config.js to manage the live shop.</div></div>
+
+<main class="wrap">
+  <section class="card login" id="login" hidden>
+    <h1>Admin sign in</h1><p style="color:var(--muted);margin:0 0 16px">For the Grocerie owner only.</p>
+    <form id="lf" novalidate>
+      <label class="f">Email<input id="em" type="email" autocomplete="username"></label>
+      <label class="f">Password<input id="pw" type="password" autocomplete="current-password"></label>
+      <p class="err" id="le" role="alert"></p>
+      <button class="btn" style="width:100%">Sign in</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <section class="tiles" aria-label="Summary">
+      <div class="card tile"><small>Products</small><b id="t1">0</b></div>
+      <div class="card tile"><small>Total likes</small><b id="t2">0</b></div>
+      <div class="card tile wide"><small>Most liked</small><b class="t" id="t3">None yet</b></div>
+    </section>
+    <div class="bar">
+      <input type="search" id="sq" placeholder="Search products" aria-label="Search products">
+      <select id="ss" aria-label="Sort"><option value="n">Sort: Name</option><option value="l">Sort: Most liked</option><option value="p">Sort: Price</option></select>
+      <span class="sp"></span>
+      <button class="btn out" id="seed" hidden>Load sample products</button>
+      <button class="btn" id="add">Add product</button>
+    </div>
+    <div class="card tw"><table>
+      <thead><tr><th>Product</th><th>Category</th><th class="num">Price</th><th>Status</th><th class="num">Likes</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table><div class="empty" id="none" hidden></div></div>
+    <p style="height:48px"></p>
+  </div>
+</main>
+
+<div class="shade" id="shade" hidden></div>
+<form class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt" hidden novalidate>
+  <h2 id="dt">Add product</h2>
+  <label class="f">Name<input id="fn" maxlength="80"></label>
+  <div class="cols">
+    <label class="f">Category<input id="fc" list="cats" maxlength="40" placeholder="Fresh produce"><datalist id="cats"></datalist></label>
+    <label class="f">Size or unit<input id="fu" maxlength="40" placeholder="1 kg"></label>
+  </div>
+  <div class="cols">
+    <label class="f">Price (K)<input id="fp" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="f">Emoji icon<input id="fi" maxlength="8" placeholder="🍌"></label>
+  </div>
+  <label class="f">Image link (optional, https only)<input id="fm" type="url" placeholder="https://"></label>
+  <label class="f">Description<textarea id="fd" maxlength="200"></textarea></label>
+  <fieldset class="stores"><legend>Available at</legend>
+    <label class="chk"><input type="checkbox" name="fst" value="Shoprite" checked> Shoprite</label>
+    <label class="chk"><input type="checkbox" name="fst" value="Pick n Pay" checked> Pick n Pay</label>
+    <label class="chk"><input type="checkbox" name="fst" value="Shoprite Select" checked> Shoprite Select</label>
+    <small style="color:var(--muted)">Tick one store to make this good available there only. The store choice then won't show to customers who buy it.</small>
+  </fieldset>
+  <label class="chk"><input type="checkbox" id="fs" checked> In stock</label>
+  <label class="chk"><input type="checkbox" id="fa" checked> Show in shop</label>
+  <p class="err" id="fe" role="alert"></p>
+  <div class="dact"><button type="button" class="btn out" id="fc2">Cancel</button><button class="btn" id="fsv">Save</button></div>
+</form>
+<div class="dlg" id="del" role="alertdialog" aria-modal="true" aria-labelledby="dh" hidden>
+  <h2 id="dh">Delete product?</h2><p id="dm2"></p>
+  <div class="dact"><button class="btn out" id="dc">Cancel</button><button class="btn danger" id="dd">Delete</button></div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const K=n=>"K"+Number(n||0).toLocaleString("en");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STORES=["Shoprite","Pick n Pay","Shoprite Select"];
+const ONLY={"Whole chicken":["Shoprite"],"Croissants":["Pick n Pay"],"Beef steak":["Shoprite","Shoprite Select"]};
+const cfg=window.GROCERIE_FIREBASE,live=!!(cfg&&cfg.projectId&&cfg.apiKey);
+const SAMPLE=[["Bananas","Fresh produce","1 kg",22,"🍌","Ripe, sweet and ready to eat."],["Tomatoes","Fresh produce","1 kg",28,"🍅","Firm red tomatoes for salads and stews."],["Avocados","Fresh produce","Pack of 4",30,"🥑","Creamy, ripe avocados."],["Carrots","Fresh produce","1 kg",18,"🥕","Crunchy carrots, washed and trimmed."],["Fresh milk","Dairy","2 litres",52,"🥛","Full cream fresh milk."],["Eggs","Dairy","Tray of 30",85,"🥚","Farm eggs, graded medium."],["Cheddar cheese","Dairy","400 g",95,"🧀","Mature cheddar block."],["Brown bread","Bakery","700 g loaf",24,"🍞","Soft sliced wholewheat loaf."],["Croissants","Bakery","Pack of 4",45,"🥐","Buttery croissants baked this morning."],["Whole chicken","Butchery","1.5 kg",110,"🍗","Fresh whole chicken, cleaned."],["Beef steak","Butchery","500 g",98,"🥩","Tender sirloin steak."],["Mealie meal","Pantry","10 kg",165,"🌽","Fine white breakfast mealie meal."],["Long grain rice","Pantry","2 kg",75,"🍚","Polished long grain rice."],["Cooking oil","Pantry","2 litres",96,"🫗","Pure sunflower cooking oil."],["Orange juice","Drinks","1 litre",38,"🧃","100% pressed orange juice."],["Drinking water","Drinks","6 × 500 ml",30,"💧","Purified still water."],["Ground coffee","Drinks","250 g",88,"☕","Medium roast ground coffee."],["Toilet tissue","Household","9 rolls",72,"🧻","Soft two-ply tissue."],["Dish liquid","Household","750 ml",32,"🧽","Lemon dish washing liquid."]].map(a=>({name:a[0],category:a[1],unit:a[2],price:a[3],icon:a[4],description:a[5],inStock:true,active:true,stores:ONLY[a[0]]||STORES}));
+
+let P=[],editing=null,pendingDel=null,B=null;
+let tt;const toast=s=>{const t=$("toast");t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)};
+const likes=p=>p.likes>0?p.likes:0;
+const thumb=p=>/^https:\/\//.test(p.image||"")?`<img src="${esc(p.image)}" alt="">`:esc(p.icon||"🛒");
+
+const storeTag=p=>{const l=Array.isArray(p.stores)?p.stores.filter(x=>STORES.includes(x)):[];return(!l.length||l.length===STORES.length)?"":`<br><span class="only">${esc(l.length===1?"Only at "+l[0]:"At "+l.join(" & "))}</span>`};
+function render(){
+  const q=$("sq").value.trim().toLowerCase(),s=$("ss").value;
+  let l=P.filter(p=>(p.name+" "+(p.category||"")).toLowerCase().includes(q));
+  l.sort((a,b)=>s==="l"?likes(b)-likes(a)||String(a.name).localeCompare(b.name):s==="p"?a.price-b.price:String(a.name).localeCompare(String(b.name)));
+  const total=P.reduce((t,p)=>t+likes(p),0),top=[...P].sort((a,b)=>likes(b)-likes(a))[0];
+  $("t1").textContent=P.length;$("t2").textContent=total;$("t3").textContent=top&&likes(top)?`${top.name} (${likes(top)})`:"None yet";
+  $("rows").innerHTML=l.map(p=>`<tr><td><div class="prod"><span class="thumb" aria-hidden="true">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.unit)}</small>${storeTag(p)}</div></div></td><td>${esc(p.category)}</td><td class="num">${K(p.price)}</td><td>${p.active===false?'<span class="pill hid">Hidden</span>':p.inStock===false?'<span class="pill off">Sold out</span>':'<span class="pill">In stock</span>'}</td><td class="num likes">${likes(p)}</td><td><div class="act"><button class="btn out sm" data-edit="${esc(p.id)}">Edit</button><button class="btn out sm" data-del="${esc(p.id)}">Delete</button></div></td></tr>`).join("");
+  $("none").hidden=!!l.length;
+  $("none").textContent=P.length?"No products match your search.":"No products yet. Add your first product or load the sample products.";
+  $("seed").hidden=!!P.length;
+  $("cats").innerHTML=[...new Set(P.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
+}
+function openForm(p){
+  editing=p?p.id:null;$("dt").textContent=p?"Edit product":"Add product";
+  $("fn").value=p?p.name:"";$("fc").value=p?p.category||"":"";$("fu").value=p?p.unit||"":"";$("fp").value=p?p.price:"";$("fi").value=p?p.icon||"":"";$("fm").value=p?p.image||"":"";$("fd").value=p?p.description||"":"";
+  $("fs").checked=p?p.inStock!==false:true;const cur=p&&Array.isArray(p.stores)&&p.stores.length?p.stores:STORES;document.querySelectorAll("[name=fst]").forEach(c=>c.checked=cur.includes(c.value));$("fa").checked=p?p.active!==false:true;$("fe").textContent="";
+  $("dlg").hidden=$("shade").hidden=false;$("fn").focus();
+}
+function closeAll(){$("dlg").hidden=$("del").hidden=$("shade").hidden=true;editing=pendingDel=null}
+
+$("dlg").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const d={name:$("fn").value.trim(),category:$("fc").value.trim(),unit:$("fu").value.trim(),price:parseFloat($("fp").value),icon:$("fi").value.trim(),image:$("fm").value.trim(),description:$("fd").value.trim(),inStock:$("fs").checked,active:$("fa").checked,stores:[...document.querySelectorAll("[name=fst]:checked")].map(c=>c.value)};
+  const er=m=>{$("fe").textContent=m};
+  if(!d.name)return er("Enter a product name.");
+  if(!d.stores.length)return er("Choose at least one store.");
+  if(!d.category)return er("Enter a category.");
+  if(!(d.price>=0))return er("Enter a price of 0 or more.");
+  if(d.image&&!/^https:\/\//.test(d.image))return er("The image link must start with https://");
+  if(!d.icon&&!d.image)d.icon="🛒";
+  $("fsv").disabled=true;
+  try{await B.save(d,editing);closeAll();toast("Product saved.")}catch(x){er("Could not save. "+(x&&x.code==="permission-denied"?"This account is not allowed to edit the shop.":"Check your connection and try again."))}
+  $("fsv").disabled=false;
+});
+$("dd").addEventListener("click",async()=>{
+  const id=pendingDel;$("dd").disabled=true;
+  try{await B.remove(id);closeAll();toast("Product deleted.")}catch(x){toast("Could not delete. This account may not be allowed to edit the shop.")}
+  $("dd").disabled=false;
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(e.target.id==="shade")return closeAll();if(!b)return;
+  if(b.dataset.edit){const p=P.find(x=>x.id===b.dataset.edit);if(p)openForm(p)}
+  else if(b.dataset.del){const p=P.find(x=>x.id===b.dataset.del);if(!p)return;pendingDel=p.id;$("dm2").textContent=`“${p.name}” will be removed from the shop for good, along with its ${likes(p)} like${likes(p)===1?"":"s"}.`;$("del").hidden=$("shade").hidden=false;$("dc").focus()}
+});
+$("add").addEventListener("click",()=>openForm(null));
+$("fc2").addEventListener("click",closeAll);$("dc").addEventListener("click",closeAll);
+addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+$("sq").addEventListener("input",render);$("ss").addEventListener("change",render);
+$("seed").addEventListener("click",async()=>{$("seed").disabled=true;try{await B.seed();toast("Sample products added.")}catch(x){toast("Could not add the samples.")}$("seed").disabled=false});
+
+function showApp(on,email){$("app").hidden=!on;$("who").hidden=!on||!live;$("login").hidden=on||!live;if(email)$("me").textContent=email}
+
+async function start(){
+  if(!live){
+    $("demo").hidden=false;showApp(true);
+    const KEY="gr-admin-demo";
+    const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+    P=load()||[];
+    const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+    const uid=()=>"d"+Math.random().toString(36).slice(2,9);
+    B={save:async(d,id)=>{if(id){P=P.map(p=>p.id===id?{...p,...d}:p)}else P.push({...d,id:uid(),likes:0});persist();render()},
+       remove:async id=>{P=P.filter(p=>p.id!==id);persist();render()},
+       seed:async()=>{P=SAMPLE.map((p,i)=>({...p,id:uid(),likes:[12,5,9,2,7,3,0,6,1,14,4,0,8,0,3,1,5,0,2][i]||0}));persist();render()}};
+    render();return;
+  }
+  const base="https://www.gstatic.com/firebasejs/10.12.2/";
+  try{
+    const [A,F,H]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-firestore.js"),import(base+"firebase-auth.js")]);
+    const app=A.initializeApp(cfg),db=F.getFirestore(app),au=H.getAuth(app);
+    let unsub=null;
+    B={save:async(d,id)=>{if(id)await F.updateDoc(F.doc(db,"products",id),d);else await F.addDoc(F.collection(db,"products"),{...d,likes:0})},
+       remove:id=>F.deleteDoc(F.doc(db,"products",id)),
+       seed:async()=>{const b=F.writeBatch(db);SAMPLE.forEach(p=>b.set(F.doc(F.collection(db,"products")),{...p,likes:0}));await b.commit()}};
+    H.onAuthStateChanged(au,u=>{
+      if(unsub){unsub();unsub=null}
+      if(u&&!u.isAnonymous){
+        showApp(true,u.email);
+        unsub=F.onSnapshot(F.collection(db,"products"),s=>{P=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>toast("Could not load products."));
+      }else{P=[];showApp(false)}
+    });
+    $("lf").addEventListener("submit",async e=>{
+      e.preventDefault();const er=$("le");er.textContent="";
+      if(!$("em").value.trim()||!$("pw").value){er.textContent="Enter your email and password.";return}
+      try{await H.signInWithEmailAndPassword(au,$("em").value.trim(),$("pw").value)}catch(x){er.textContent="That email or password is not correct."}
+    });
+    $("out").addEventListener("click",()=>H.signOut(au));
+  }catch(e){$("login").hidden=false;$("le").textContent="Could not connect to Firebase. Check firebase-config.js and your connection."}
+}
+start();
+</script>
+</body>
+</html>

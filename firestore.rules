@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // CHANGE THIS to the email address of the admin account you create in Firebase Authentication.
+    function isAdmin() {
+      return request.auth != null
+        && 'email' in request.auth.token
+        && request.auth.token.email in ['YOUR_ADMIN_EMAIL@example.com'];
+    }
+
+    function likeKey(pid) {
+      return /databases/$(database)/documents/userLikes/$(request.auth.uid + '_' + pid);
+    }
+
+    // A signed-in shopper may only add or remove ONE like on a product, and only
+    // together with their own matching userLikes record.
+    function isOwnLikeChange(pid) {
+      return request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && (
+          (request.resource.data.likes == resource.data.likes + 1
+            && !exists(likeKey(pid)) && existsAfter(likeKey(pid)))
+          ||
+          (request.resource.data.likes == resource.data.likes - 1
+            && exists(likeKey(pid)) && !existsAfter(likeKey(pid)))
+        );
+    }
+
+    match /products/{pid} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isOwnLikeChange(pid);
+    }
+
+    match /userLikes/{key} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'pid'])
+        && request.resource.data.uid == request.auth.uid
+        && key == request.auth.uid + '_' + request.resource.data.pid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+  }
+}
